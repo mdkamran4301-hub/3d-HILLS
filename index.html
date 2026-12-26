@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Summit Rush 3D — Hill Climb</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Floating Stunt / Pickup Popups -->
+    <div id="popup-layer" aria-live="polite"></div>
+
+    <!-- Top Gameplay HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-pill fuel-pill" id="fuel-pill">
+          <div class="fuel-icon">⛽</div>
+          <div class="fuel-bar-wrap">
+            <div class="fuel-bar-fill" id="fuel-bar"></div>
+          </div>
+          <span class="fuel-text" id="fuel-text">100%</span>
+        </div>
+        <div class="hud-row">
+          <div class="hud-pill coin-pill">
+            <span class="coin-dot"></span>
+            <span id="hud-coins">0</span>
+          </div>
+          <div class="hud-pill dist-pill">
+            <span class="label">DIST</span>
+            <strong id="hud-dist">0m</strong>
+            <span class="best-tag" id="hud-best">BEST 0m</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button class="icon-btn" id="btn-cam" title="Switch Camera (C)">🎥</button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Sound (M)">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="Pause (P / Esc)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Bottom Arcade Controls & Speedometer -->
+    <footer id="controls" class="hidden">
+      <div class="pedal-wrap">
+        <button class="pedal brake-pedal" id="btn-brake" aria-label="Brake or Pitch Down">
+          <span class="pedal-title">BRAKE</span>
+          <span class="pedal-sub">← / A</span>
+        </button>
+      </div>
+
+      <div class="center-gauges">
+        <div class="nitro-gauge">
+          <div class="nitro-label">NITRO <span class="key-hint">SPACE</span></div>
+          <div class="nitro-track">
+            <div class="nitro-fill" id="nitro-bar"></div>
+          </div>
+        </div>
+        <div class="dial-cluster">
+          <div class="dial">
+            <svg viewBox="0 0 120 76" class="dial-svg">
+              <path d="M 14 66 A 46 46 0 0 1 106 66" class="dial-track" />
+              <path d="M 14 66 A 46 46 0 0 1 106 66" class="dial-arc" id="rpm-arc" />
+              <line x1="60" y1="66" x2="60" y2="24" class="dial-needle" id="rpm-needle" />
+              <circle cx="60" cy="66" r="5" class="dial-hub" />
+            </svg>
+          </div>
+          <div class="dial-val"><span id="hud-speed">0</span><small>km/h</small></div>
+          <div class="dial-meta">
+            <span id="hud-stage-tag">MEADOW</span>
+            <span id="hud-air-tag" class="air-tag hidden">AIR 0.0s</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pedal-wrap right-pedals">
+        <button class="boost-btn" id="btn-boost" aria-label="Nitro Boost">⚡</button>
+        <button class="pedal gas-pedal" id="btn-gas" aria-label="Gas or Pitch Up">
+          <span class="pedal-title">GAS</span>
+          <span class="pedal-sub">→ / D</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Start / Title Screen Overlay -->
+    <section id="menu-screen" class="overlay">
+      <div class="menu-card">
+        <div class="brand-badge">3D PHYSICS RACER</div>
+        <h1 class="game-title">SUMMIT <span>RUSH</span> 3D</h1>
+        <p class="subtitle">Climb steeper hills, nail flips, grab fuel, and push your rig to new records.</p>
+
+        <div class="bank-strip">
+          <div class="bank-item"><span class="coin-dot"></span><strong id="menu-bank">0</strong> Coins</div>
+          <div class="bank-item">🏆 Best: <strong id="menu-best">0m</strong></div>
+        </div>
+
+        <div class="selector-block">
+          <div class="selector-label">STAGE</div>
+          <div class="chip-grid" id="stage-grid"></div>
+        </div>
+
+        <div class="selector-block">
+          <div class="selector-label">VEHICLE</div>
+          <div class="chip-grid" id="vehicle-grid"></div>
+        </div>
+
+        <div class="menu-actions">
+          <button class="primary-btn" id="btn-play">▶ START RUN</button>
+          <button class="secondary-btn" id="btn-garage">🔧 GARAGE</button>
+        </div>
+
+        <div class="controls-hint">
+          Controls: <b>D / →</b> Gas · <b>A / ←</b> Brake · <b>Space</b> Nitro · <b>C</b> Camera · <b>P</b> Pause
+        </div>
+      </div>
+    </section>
+
+    <!-- Garage Upgrades Modal -->
+    <section id="garage-screen" class="overlay hidden">
+      <div class="menu-card garage-card">
+        <div class="modal-head">
+          <div>
+            <div class="brand-badge">GARAGE</div>
+            <h2 class="modal-title" id="garage-vehicle-name">Trail Jeep</h2>
+          </div>
+          <div class="bank-item big-bank"><span class="coin-dot"></span><strong id="garage-bank">0</strong></div>
+        </div>
+
+        <div class="upgrade-list" id="upgrade-list"></div>
+
+        <div class="menu-actions">
+          <button class="secondary-btn" id="btn-garage-back">← BACK</button>
+          <button class="primary-btn" id="btn-garage-play">▶ DRIVE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pause-screen" class="overlay hidden">
+      <div class="menu-card compact-card">
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="menu-actions vertical">
+          <button class="primary-btn" id="btn-resume">▶ RESUME</button>
+          <button class="secondary-btn" id="btn-restart-pause">↻ RESTART</button>
+          <button class="secondary-btn" id="btn-menu-pause">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Summary Overlay -->
+    <section id="gameover-screen" class="overlay hidden">
+      <div class="menu-card compact-card">
+        <div class="brand-badge danger-badge" id="go-reason">OUT OF FUEL</div>
+        <h2 class="modal-title" id="go-title">RUN COMPLETE</h2>
+        <div class="stats-grid">
+          <div class="stat-box"><span>Distance</span><strong id="go-dist">0m</strong></div>
+          <div class="stat-box"><span>Stage Best</span><strong id="go-best">0m</strong></div>
+          <div class="stat-box"><span>Run Coins</span><strong id="go-coins">+0</strong></div>
+          <div class="stat-box"><span>Stunts</span><strong id="go-flips">0</strong></div>
+        </div>
+        <div class="new-record hidden" id="go-record-banner">🏆 NEW STAGE RECORD!</div>
+        <div class="menu-actions">
+          <button class="secondary-btn" id="btn-go-garage">🔧 GARAGE</button>
+          <button class="primary-btn" id="btn-retry">↻ PLAY AGAIN</button>
+        </div>
+        <button class="text-btn" id="btn-go-menu">Back to Main Menu</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
